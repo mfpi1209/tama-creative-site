@@ -19,7 +19,8 @@ confirmar o seu pedido", com "Tentar de novo", "Copiar resumo" e o resumo pronto
 | Campo | Obrigatório | Observação |
 |---|---|---|
 | `pedido_id` | sim (envio pelo site) | UUID criado no navegador e **reenviado igual em cada nova tentativa**; um novo só depois de um envio confirmado. Sem JavaScript, o n8n cria um (`sjs-…`). |
-| `nome`, `contato`, `objetivo`, `consentimento=sim` | sim | `contato` = e-mail válido ou telefone com DDD. |
+| `nome`, `contato`, `consentimento=sim` | sim | `contato` = e-mail válido ou telefone com DDD. |
+| `objetivo` | não | Opcional desde o redesenho (11/2026); até 4000 caracteres. |
 | `tipo` | sim | `brindes`, `kits`, `confeccoes`, `ativacoes`, `hotelaria`, `integrado`. |
 | `empresa`, `quantidade`, `data`, `orcamento` | não | |
 | `selecao` | não | Peças e cores escolhidas no site (`Caneca (Branco); …`). |

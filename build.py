@@ -17,6 +17,9 @@ IMG_SRC = os.path.join(ROOT, 'img')
 LOGOS = os.path.join(ROOT, 'brand', 'logos')  # cópia versionada de ../tama-creative-logos/svg (o build no Netlify só vê este repositório)
 LOGOS_OFICIAIS = os.path.join(ROOT, '..', 'tama-creative-logos', 'svg')
 PETALA_DIR = os.path.join(ROOT, 'brand', 'petala')  # identidade "pétala" (08/11/2026), gerada por tools/marca_assets.py
+# imagem de compartilhamento padrão (home e páginas sem foto própria): o nome leva o hash do conteúdo, para o WhatsApp e
+# as redes não reaproveitarem a prévia antiga guardada em cache quando a imagem muda
+OG_DEFAULT = '/og-' + hashlib.md5(open(os.path.join(PETALA_DIR, 'og-home.jpg'), 'rb').read()).hexdigest()[:8] + '.jpg'
 
 # ------------------------------------------------------------------ config
 CFG = json.load(open(os.path.join(ROOT, 'site.config.json'), encoding='utf-8'))
@@ -1791,7 +1794,7 @@ DIALOGS = '''<dialog class="drawer" id="drawer" aria-labelledby="drawer-t">
 def shell(page, body):
     url = SITE + page['path']
     robots = 'index, follow' if page.get('index', True) else 'noindex, follow'
-    og_img, og_w, og_h = SITE + page.get('og_image', '/og-default.jpg'), 1200, 630
+    og_img, og_w, og_h = SITE + page.get('og_image', OG_DEFAULT), 1200, 630
     if page.get('og') in IMAGES:   # imagem da própria página, recortada em 1200 × 630 por og_images()
         og_img = SITE + f'/og/{IMAGES[page["og"]]["stem"]}.jpg'
         OG_USADAS.add(page['og'])
@@ -2354,9 +2357,11 @@ def page_home():
         srcs = ', '.join(f'/img/{m["stem"]}-{w}.avif {w}w' for w in m['widths'])
         preload = f'<link rel="preload" as="image" type="image/avif" imagesrcset="{srcs}" imagesizes="{HERO_CUT_SIZES}" fetchpriority="high">'
     return {
-        'path': '/', 'title': 'Brindes corporativos, uniformes e kits | TaMa Creative', 'og': 'kits', 'body_class': 'home',
-        'og_title': 'TaMa Creative · ' + ASSINATURA.rstrip('.'),
-        'description': 'Brindes, uniformes, kits, eventos corporativos e peças de hotelaria com a marca da sua empresa. A TaMa seleciona, personaliza e coordena da escolha das peças à entrega.',
+        # prévia do link (WhatsApp, redes): sem hotelaria no título e na descrição, e a imagem da marca nova
+        # (brand/petala/og-home.jpg, gerada por tools/og_imagem.py), publicada como /og-<hash>.jpg (pedido de 22/12/2026)
+        'path': '/', 'title': 'Brindes corporativos, uniformes e kits | TaMa Creative', 'body_class': 'home',
+        'og_title': 'TaMa Creative · Brindes, uniformes, kits e eventos corporativos para empresas',
+        'description': 'Brindes, uniformes, kits e eventos corporativos com a marca da sua empresa. A TaMa seleciona, personaliza e coordena tudo, da escolha das peças à entrega.',
         'assunto': 'um projeto para a minha empresa',
         'preload': preload,
         'body': home_hero() + f'''
@@ -3067,15 +3072,11 @@ def build_static():
     write('favicon-32.png', resvg_py.svg_to_bytes(svg_path=os.path.join(PETALA_DIR, 'favicon-64.svg'), width=32), 'wb')
     write('apple-touch-icon.png', resvg_py.svg_to_bytes(svg_path=os.path.join(PETALA_DIR, 'avatar-512.svg'), width=180), 'wb')
     write('logo-512.png', resvg_py.svg_to_bytes(svg_path=os.path.join(PETALA_DIR, 'avatar-512.svg'), width=512), 'wb')
-    # imagem de compartilhamento 1200 × 630: painel marfim com a assinatura (pétala) + foto do kit
-    og = Image.new('RGB', (1200, 630), (251, 248, 243))
-    photo = Image.open(os.path.join(IMG_SRC, 'v2', 'hero-gift.webp')).convert('RGB')
-    ph = photo.resize((1120, 630), Image.LANCZOS).crop((440, 0, 440 + 640, 630))
-    og.paste(ph, (560, 0))
-    logo = Image.open(io.BytesIO(resvg_py.svg_to_bytes(svg_path=os.path.join(PETALA_DIR, 'lockup-positivo.svg'), width=400))).convert('RGBA')
-    og.paste(logo, ((560 - logo.width) // 2, (630 - logo.height) // 2), logo)
-    buf = io.BytesIO(); og.save(buf, 'JPEG', quality=86, optimize=True)
-    write('og-default.jpg', buf.getvalue(), 'wb')
+    # imagem de compartilhamento 1200 × 630 (home e páginas sem foto própria): assinatura + arcos das frentes com a
+    # marca TaMa, gerada por tools/og_imagem.py
+    og_home = open(os.path.join(PETALA_DIR, 'og-home.jpg'), 'rb').read()
+    write(OG_DEFAULT, og_home, 'wb')
+    write('og-default.jpg', og_home, 'wb')   # endereço antigo, para links que já apontam para ele
 
     indexable = [p for p in BUILT if p.get('index', True) and p['path'] != '/404.html']
     write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: {SITE}/sitemap.xml\n')

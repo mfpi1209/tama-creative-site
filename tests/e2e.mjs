@@ -676,8 +676,8 @@ try {
   ok(await fp.$$eval('.tm-fronts-grid .tm-front-a', a => a.map(x => x.getAttribute('href')).join() === '/brindes-corporativos/,/confeccoes-personalizadas/,/kits-corporativos/,/eventos-corporativos/,/hotelaria-e-gastronomia/'), 'home apresenta as cinco áreas da TaMa');
   // prévia do link (WhatsApp, redes): sem hotelaria no título e na descrição, e a imagem da marca nova com hash no nome
   ok(await fp.evaluate(() => { const m = p => document.querySelector(`meta[property="og:${p}"]`)?.content || '';
-    return /brindes, uniformes, kits e eventos corporativos/i.test(m('title')) && !/hotelaria/i.test(m('title') + m('description')) && /\/og-[0-9a-f]{8}\.jpg$/.test(m('image')); }),
-    'prévia do link da home: título e descrição sem hotelaria e imagem nova de compartilhamento (/og-<hash>.jpg)');
+    return /brindes, confecções e eventos corporativos/i.test(m('title')) && /brindes, confecções e eventos corporativos/i.test(m('description')) && !/hotelaria/i.test(m('title') + m('description')) && /\/og-[0-9a-f]{8}\.jpg$/.test(m('image')); }),
+    'prévia do link da home: título e descrição com brindes, confecções e eventos (sem hotelaria) e imagem nova de compartilhamento (/og-<hash>.jpg)');
   ok(await fp.$eval('.site-footer .footer-brand p', p => /^Curadoria de produtos, personalização e soluções/.test(p.textContent)), 'rodapé: frase da TaMa ao lado da assinatura');
   ok(await fp.$$eval('.end-cta', s => s.length === 0) && await fp.$$eval('.site-footer .fp-actions a', a => a.length === 2 && /^Solicitar proposta/.test(a[0].textContent.trim())), 'fechamento: sem a seção "Próximo passo"; o convite fica no rodapé (Solicitar proposta + WhatsApp)');
   await fp.evaluate(() => localStorage.setItem('tama-selecao', JSON.stringify([{ s: 'linha-polo', c: 'Preto' }, { s: 'caneca-de-ceramica', c: null }, { s: 'baralho-exclusivo', c: null }])));

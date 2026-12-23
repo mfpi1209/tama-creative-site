@@ -2357,11 +2357,11 @@ def page_home():
         srcs = ', '.join(f'/img/{m["stem"]}-{w}.avif {w}w' for w in m['widths'])
         preload = f'<link rel="preload" as="image" type="image/avif" imagesrcset="{srcs}" imagesizes="{HERO_CUT_SIZES}" fetchpriority="high">'
     return {
-        # prévia do link (WhatsApp, redes): sem hotelaria no título e na descrição, e a imagem da marca nova
+        # prévia do link (WhatsApp, redes): brindes, confecções e eventos no título e na descrição, e a imagem da marca nova
         # (brand/petala/og-home.jpg, gerada por tools/og_imagem.py), publicada como /og-<hash>.jpg (pedido de 22/12/2026)
         'path': '/', 'title': 'Brindes corporativos, uniformes e kits | TaMa Creative', 'body_class': 'home',
-        'og_title': 'TaMa Creative · Brindes, uniformes, kits e eventos corporativos para empresas',
-        'description': 'Brindes, uniformes, kits e eventos corporativos com a marca da sua empresa. A TaMa seleciona, personaliza e coordena tudo, da escolha das peças à entrega.',
+        'og_title': 'TaMa Creative · Brindes, confecções e eventos corporativos para empresas',
+        'description': 'Brindes, confecções e eventos corporativos com a marca da sua empresa. A TaMa seleciona, personaliza e coordena tudo, da escolha das peças à entrega.',
         'assunto': 'um projeto para a minha empresa',
         'preload': preload,
         'body': home_hero() + f'''

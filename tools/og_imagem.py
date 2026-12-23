@@ -1,5 +1,5 @@
 """Gera brand/petala/og-home.jpg (1200 × 630): a imagem de compartilhamento do site (prévia do link no WhatsApp, redes
-e buscadores). Uma natureza-morta de peças reais com a marca TaMa (polo, garrafa, agenda e caneca), grande e centrada,
+e buscadores). Uma natureza-morta de peças reais com a marca TaMa (polo, ecobag, garrafa e caneca: confecções, eventos e brindes), grande e centrada,
 sobre fundo gelo, sem texto: o WhatsApp mostra a imagem pequena e cortada no centro, e o título e a descrição já vêm
 logo ao lado. Tudo o que importa fica no quadrado central (x de 285 a 915), que sobrevive a qualquer corte.
 
@@ -17,10 +17,11 @@ RECORTES = os.path.join(ROOT, 'img', 'recortes')
 W, H = 1200, 630
 CHAO = 572   # linha do chão onde as peças se apoiam
 
-# (recorte, altura em px, centro x, base y): de trás para a frente
+# (recorte, altura em px, centro x, base y): de trás para a frente. Uma frente por peça: confecções (polo), eventos
+# (ecobag) e brindes (garrafa e caneca), como o título da prévia (pedido de 22/12/2026)
 PECAS = [
-    ('polo~verde', 330, 470, 470),
-    ('agenda-couro~caramelo', 300, 770, CHAO - 6),
+    ('polo~vermelho', 330, 470, 470),
+    ('ecobag~verde', 360, 790, CHAO - 4),
     ('garrafa-termica~azul-royal', 430, 618, CHAO),
     ('caneca~laranja', 196, 440, CHAO + 8),
 ]

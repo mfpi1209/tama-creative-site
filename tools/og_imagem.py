@@ -1,74 +1,63 @@
 """Gera brand/petala/og-home.jpg (1200 × 630): a imagem de compartilhamento do site (prévia do link no WhatsApp, redes
-e buscadores). À esquerda, a assinatura TaMa e a frase; à direita, quatro arcos com as fotos das frentes (brindes,
-kits, confecções e eventos, com a marca TaMa) atravessados pela linha bordô da home ("uma linguagem").
+e buscadores). Uma natureza-morta de peças reais com a marca TaMa (polo, ecobag, garrafa e caneca: confecções, eventos e brindes), grande e centrada,
+sobre fundo gelo, sem texto: o WhatsApp mostra a imagem pequena e cortada no centro, e o título e a descrição já vêm
+logo ao lado. Tudo o que importa fica no quadrado central (x de 285 a 915), que sobrevive a qualquer corte.
 
-Uso:  pip install fonttools brotli   (só para esta ferramenta; resvg-py já está em requirements.txt)
-      python tools/og_imagem.py
+Uso:  python tools/og_imagem.py
 
-O build copia o arquivo para /og-default.jpg, usado pela home e pelas páginas sem foto própria.
+O build publica o arquivo como /og-<hash>.jpg (e /og-default.jpg), usado pela home e pelas páginas sem foto própria.
 """
-import base64
-import io
 import os
-import sys
 
-import resvg_py
-from PIL import Image
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from marca_assets import BORDO_P, CORAL_P, GRAFITE, SORA, lockup_petala, texto  # noqa: E402
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'brand', 'petala', 'og-home.jpg')
-FOTOS = ['home-frente-brindes-v4', 'home-frente-kits-v4', 'home-frente-confeccoes-v4', 'home-frente-eventos-v4']
+RECORTES = os.path.join(ROOT, 'img', 'recortes')
 W, H = 1200, 630
-FUNDO, GELO, APOIO = '#FFFFFF', '#F4F6F8', '#59616C'
+CHAO = 572   # linha do chão onde as peças se apoiam
+
+# (recorte, altura em px, centro x, base y): de trás para a frente. Uma frente por peça: confecções (polo), eventos
+# (ecobag) e brindes (garrafa e caneca), como o título da prévia (pedido de 22/12/2026)
+PECAS = [
+    ('polo~vermelho', 330, 470, 470),
+    ('ecobag~verde', 360, 790, CHAO - 4),
+    ('garrafa-termica~azul-royal', 430, 618, CHAO),
+    ('caneca~laranja', 196, 440, CHAO + 8),
+]
 
 
-def foto_uri(nome, largura):
-    im = Image.open(os.path.join(ROOT, 'img', 'v2', nome + '.webp')).convert('RGB')
-    im = im.resize((largura * 2, round(im.height * largura * 2 / im.width)), Image.LANCZOS)
-    b = io.BytesIO()
-    im.save(b, 'JPEG', quality=90)
-    return 'data:image/jpeg;base64,' + base64.b64encode(b.getvalue()).decode(), im.height / 2
+def gradiente():
+    """Fundo gelo com luz suave vindo de cima e um círculo claro atrás do grupo (o palco da abertura do site)."""
+    base = Image.new('RGB', (W, H), (244, 246, 248))
+    luz = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(luz).ellipse((W / 2 - 520, -380, W / 2 + 520, 520), fill=255)
+    luz = luz.filter(ImageFilter.GaussianBlur(120))
+    base = Image.composite(Image.new('RGB', (W, H), (255, 255, 255)), base, luz)
+    disco = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(disco).ellipse((W / 2 - 270, 50, W / 2 + 270, 590), fill=255)
+    disco = disco.filter(ImageFilter.GaussianBlur(2))
+    return Image.composite(Image.new('RGB', (W, H), (234, 237, 242)), base, disco)
+
+
+def sombra(img, cx, base_y, largura):
+    """Sombra de chão: elipse desfocada sob a peça."""
+    s = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(s).ellipse((cx - largura / 2, base_y - 10, cx + largura / 2, base_y + 12), fill=120)
+    s = s.filter(ImageFilter.GaussianBlur(10))
+    escuro = Image.new('RGB', (W, H), (31, 35, 40))
+    return Image.composite(escuro, img, s.point(lambda v: v * 0.55))
 
 
 def main():
-    partes = [f'<rect width="{W}" height="{H}" fill="{FUNDO}"/>', f'<rect x="560" width="{W - 560}" height="{H}" fill="{GELO}"/>']
-    # assinatura e frase
-    g, lw, lh = lockup_petala(GRAFITE, BORDO_P, GRAFITE, CORAL_P, tam=96)
-    partes.append(f'<g transform="translate(64 156)">{g}</g>')
-    y = 156 + lh + 78
-    for linha, cor in [('Brindes, uniformes, kits', GRAFITE), ('e eventos corporativos', GRAFITE), ('com a sua marca.', BORDO_P)]:
-        d, _ = texto(linha, 600, 36, 64, y, -0.03, SORA)
-        partes.append(f'<path d="{d}" fill="{cor}"/>')
-        y += 46
-    partes.append(f'<rect x="64" y="{y - 6}" width="34" height="2" fill="{BORDO_P}"/>')
-    d, _ = texto('tamacreative.com.br', 500, 19, 112, y + 1, 0.01, SORA)
-    partes.append(f'<path d="{d}" fill="{APOIO}"/>')
-    # quatro arcos com as fotos das frentes, em alturas alternadas, e a linha bordô que passa pelos quatro
-    lado, gap, desnivel = 146, 12, 40
-    x0 = 560 + (W - 560 - (len(FOTOS) * lado + (len(FOTOS) - 1) * gap)) / 2
-    alto = round(lado * 5 / 3)
-    topo = (H - alto - desnivel) / 2
-    ys = [topo + (desnivel if i % 2 else 0) for i in range(len(FOTOS))]
-    linha_y = topo + desnivel + alto * 0.62
-    defs = []
-    for i, nome in enumerate(FOTOS):
-        x, yy = x0 + i * (lado + gap), ys[i]
-        uri, ih = foto_uri(nome, lado)
-        r = lado / 2
-        defs.append(f'<clipPath id="a{i}"><path d="M{x} {yy + r}A{r} {r} 0 0 1 {x + lado} {yy + r}V{yy + alto - 12}Q{x + lado} {yy + alto} {x + lado - 12} {yy + alto}'
-                    f'H{x + 12}Q{x} {yy + alto} {x} {yy + alto - 12}Z"/></clipPath>')
-        partes.append(f'<image href="{uri}" x="{x}" y="{yy + (alto - ih) / 2:.1f}" width="{lado}" height="{ih:.1f}" preserveAspectRatio="none" clip-path="url(#a{i})"/>')
-    partes.append(f'<rect x="560" y="{linha_y:.1f}" width="{W - 560}" height="2" fill="{BORDO_P}"/>')
-    for i in range(len(FOTOS)):
-        cx = x0 + i * (lado + gap) + lado / 2
-        partes.append(f'<circle cx="{cx}" cy="{linha_y + 1:.1f}" r="7" fill="{FUNDO}" stroke="{BORDO_P}" stroke-width="2"/>')
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {W} {H}" width="{W}" height="{H}">'
-           f'<defs>{"".join(defs)}</defs>{"".join(partes)}</svg>')
-    png = bytes(resvg_py.svg_to_bytes(svg_string=svg, width=W))
-    Image.open(io.BytesIO(png)).convert('RGB').save(OUT, 'JPEG', quality=88, optimize=True, progressive=True)
+    img = gradiente()
+    for nome, alt, cx, base_y in PECAS:
+        p = Image.open(os.path.join(RECORTES, nome + '.webp')).convert('RGBA')
+        p = p.crop(p.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox())
+        p = p.resize((round(p.width * alt / p.height), alt), Image.LANCZOS)
+        img = sombra(img, cx, base_y, p.width * 0.86)
+        img.paste(p, (round(cx - p.width / 2), base_y - p.height), p)
+    img.save(OUT, 'JPEG', quality=88, optimize=True, progressive=True)
     print(os.path.relpath(OUT, ROOT), os.path.getsize(OUT) // 1024, 'KB')
 
 
